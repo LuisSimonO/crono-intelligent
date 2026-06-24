@@ -2,10 +2,14 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   DIAS, MAX_ACTIVIDADES, MAX_POR_DIA, CUADRANTES,
   cuadranteDe, repartoSemanal, cronogramaDiario,
+  recortarDias, toggleDia,
 } from "./schedule.js";
 import PentagonField from "./PentagonField.jsx";
 
 const STORAGE_KEY = "cronograma.actividades.v1";
+
+const LETRAS = ["L", "M", "M", "J", "V", "S", "D"];
+const NOMBRES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 const SEED = [
   { id: "a1", nombre: "Búsqueda de empleo", urgente: true, importante: true },
@@ -26,6 +30,8 @@ export default function App() {
   const [nombre, setNombre] = useState("");
   const [urgente, setUrgente] = useState(true);
   const [importante, setImportante] = useState(true);
+  const [frecuencia, setFrecuencia] = useState(""); // "" = sin frecuencia
+  const [dias, setDias] = useState([]);
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -36,11 +42,23 @@ export default function App() {
   const semana = useMemo(() => cronogramaDiario(acts), [acts]);
   const lleno = acts.length >= MAX_ACTIVIDADES;
 
+  function cambiarFrecuencia(valor) {
+    if (valor === "") { setFrecuencia(""); setDias([]); return; }
+    const num = Math.max(1, Math.min(7, parseInt(valor, 10) || 1));
+    setFrecuencia(num);
+    setDias((d) => recortarDias(d, num));
+  }
+
   function agregar() {
     const n = nombre.trim();
     if (!n || lleno) return;
-    setActs((p) => [...p, { id: crypto.randomUUID(), nombre: n, urgente, importante }]);
-    setNombre("");
+    const nueva = { id: crypto.randomUUID(), nombre: n, urgente, importante };
+    if (typeof frecuencia === "number") {
+      nueva.frecuencia = frecuencia;
+      nueva.dias = recortarDias(dias, frecuencia);
+    }
+    setActs((p) => [...p, nueva]);
+    setNombre(""); setFrecuencia(""); setDias([]);
   }
   function quitar(id) { setActs((p) => p.filter((a) => a.id !== id)); }
 
@@ -101,6 +119,42 @@ export default function App() {
             <Flag label="Urgente" on={urgente} onClick={() => setUrgente((v) => !v)} />
             <Flag label="Importante" on={importante} onClick={() => setImportante((v) => !v)} />
           </div>
+          <div className="freq">
+            <label className="freqLabel" htmlFor="freqInput">veces/semana</label>
+            <input
+              id="freqInput"
+              className="input freqInput"
+              type="number"
+              min="1"
+              max="7"
+              placeholder="—"
+              value={frecuencia}
+              onChange={(e) => cambiarFrecuencia(e.target.value)}
+              disabled={lleno}
+              aria-label="Veces por semana"
+            />
+          </div>
+          {typeof frecuencia === "number" && (
+            <div className="dayChips" role="group" aria-label="Días fijos">
+              {LETRAS.map((L, i) => {
+                const sel = dias.includes(i);
+                const topeAlcanzado = dias.length >= frecuencia;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    title={NOMBRES[i]}
+                    className={`dayChip ${sel ? "on" : ""}`}
+                    aria-pressed={sel}
+                    disabled={!sel && topeAlcanzado}
+                    onClick={() => setDias((d) => toggleDia(d, i, frecuencia))}
+                  >
+                    {L}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <button className="btn primary" onClick={agregar} disabled={lleno || !nombre.trim()}>
             Agregar
           </button>

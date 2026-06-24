@@ -112,3 +112,22 @@ h1 { font-family: 'Syne', sans-serif; font-size: clamp(28px,6vw,46px); font-weig
   .btn.primary { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .seg { transition: none; } }
+
+.freq { display: flex; align-items: center; gap: 8px; }
+.freqLabel { color: #7A8B8E; font-size: 13px; white-space: nowrap; }
+.freqInput { width: 64px; text-align: center; }
+
+.dayChips { display: flex; gap: 6px; flex-wrap: wrap; }
+.dayChip {
+  width: 30px; height: 30px;
+  border: 1px solid #2c3a3d;
+  background: transparent;
+  color: #7A8B8E;
+  border-radius: 6px;
+  font: inherit; font-size: 13px;
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+.dayChip:hover:not(:disabled) { border-color: #4ADE80; color: #cfe8d6; }
+.dayChip.on { border-color: #4ADE80; color: #0b0f0e; background: #4ADE80; }
+.dayChip:disabled { opacity: .35; cursor: not-allowed; }
