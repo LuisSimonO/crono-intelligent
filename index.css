@@ -18,11 +18,8 @@ body { margin: 0; background: var(--bg); }
   fill: none; stroke: var(--line2); stroke-width: 1;
 }
 .pentaGlow polygon {
-  fill: rgba(74, 222, 128, 0.06);
-  stroke: var(--grn); stroke-width: 1.3;
+  stroke: rgba(74, 222, 128, 0.45); stroke-width: 0.8;
   opacity: 0;
-  transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1);
-  filter: drop-shadow(0 0 5px rgba(74, 222, 128, 0.7));
 }
 @media (prefers-reduced-motion: reduce) {
   .pentaGlow polygon { transition: none; }
