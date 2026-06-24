@@ -8,10 +8,10 @@ import bgUrl from "./assets/futuro.png";
 // de fondo (un paisaje futurista); detrás vuelve a oscurecerse. Una gota a la vez.
 
 const PENT_SIZE = 46;     // lado del pentágono en px
-const RISE_MS = 160;      // subida rápida al pasar la cresta
-const FADE_MS = 620;      // desvanecido (corto -> banda fina)
-const REST_MS = 4200;     // espera tras la onda antes de otra gota
-const MAX_OPACITY = 0.56; // tope de revelado (sutil, no tapa el contenido)
+const RISE_MS = 300;      // subida rápida al pasar la cresta
+const FADE_MS = 1200;      // desvanecido (corto -> banda fina)
+const REST_MS = 2200;     // espera tras la onda antes de otra gota
+const MAX_OPACITY = 0.85; // tope de revelado (sutil, no tapa el contenido)
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" &&
