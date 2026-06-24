@@ -1,5 +1,9 @@
 # Cronograma semanal
 
+**🌐 En vivo:** https://luissimono.github.io/crono-intelligent/
+· Repo: [LuisSimonO/crono-intelligent](https://github.com/LuisSimonO/crono-intelligent)
+· Deploy automático en cada push a `main` (GitHub Actions, ya verificado ✓).
+
 App estática (React + Vite) para registrar hasta **5 actividades**, asignarles
 prioridad por **matriz de Eisenhower** y ver un **cronograma semanal**:
 reparto porcentual por prioridad + plan diario con **máximo 3 actividades/día**,
@@ -43,49 +47,39 @@ npm run dev
 
 ---
 
-## Subir a GitHub Pages con Claude Code
+## Despliegue en GitHub Pages
 
-> Reemplaza `cronograma-semanal` por el nombre real del repo si lo cambias.
+Ya está desplegado en https://luissimono.github.io/crono-intelligent/ y el deploy
+es **automático**: cada push a `main` dispara el workflow
+`.github/workflows/deploy.yml` (GitHub Actions), que hace `npm ci`, `npm run build`
+y publica `dist/`.
 
-### 1. Antes de nada: ajustar `base`
-
-En `vite.config.js`, `base` **debe coincidir** con el nombre del repo:
-
-- Repo de proyecto `github.com/luissimonochoa/cronograma-semanal`
-  → `base: "/cronograma-semanal/"` (ya está así).
-- Repo de usuario `luissimonochoa.github.io`
-  → cambia a `base: "/"`.
-
-Si `base` no coincide, la página carga en blanco (404 en los assets).
-
-### 2. Indicación para Claude Code
-
-Abre el proyecto y pega esto:
-
-```
-Este es un proyecto Vite + React listo para GitHub Pages.
-
-1. Crea un repo público nuevo llamado "cronograma-semanal" en la cuenta
-   luissimonochoa y haz el primer commit con git init, add, commit y push
-   a la rama main.
-2. Verifica que vite.config.js tenga base: "/cronograma-semanal/".
-3. En GitHub, ve a Settings > Pages y configura "Source" como
-   "GitHub Actions" (no la rama). El workflow .github/workflows/deploy.yml
-   ya está incluido y se encargará del build y deploy.
-4. Confirma que el workflow corrió bien y dame la URL final
-   (https://luissimonochoa.github.io/cronograma-semanal/).
-```
-
-### 3. Comandos equivalentes (si prefieres manual)
+### Para futuros cambios
 
 ```bash
-git init
-git add .
-git commit -m "Cronograma semanal: registro + Eisenhower + plan diario"
-git branch -M main
-gh repo create cronograma-semanal --public --source=. --remote=origin --push
-# Luego en Settings > Pages: Source = GitHub Actions
+git add -A
+git commit -m "..."
+git push          # el workflow republica solo
 ```
 
-El workflow se dispara solo en cada push a `main`.
+Seguimiento del deploy: `gh run watch --repo LuisSimonO/crono-intelligent`.
+
+### Notas de configuración (ya hechas)
+
+- **`base` en `vite.config.js`** debe coincidir con el nombre del repo. Como es un
+  repo de proyecto (`crono-intelligent`), está en `base: "/crono-intelligent/"`.
+  Si lo movieras a un repo de usuario (`luissimono.github.io`), cambia a
+  `base: "/"`. Si no coincide, la página carga en blanco (404 en los assets).
+- **Pages source = GitHub Actions** (no una rama). Se habilitó vía API:
+  `gh api -X POST repos/LuisSimonO/crono-intelligent/pages -f build_type=workflow`.
+
+### Reproducir desde cero (otro repo)
+
+```bash
+git init && git add -A && git commit -m "init"
+git branch -M main
+gh repo create <nombre-repo> --public --source=. --remote=origin --push
+gh api -X POST repos/<usuario>/<nombre-repo>/pages -f build_type=workflow
+# Ajusta base: "/<nombre-repo>/" en vite.config.js antes del build.
 ```
+
