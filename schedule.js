@@ -47,6 +47,17 @@ export function repartoSemanal(actividades) {
   return base.map(({ exacto, ...a }) => a);
 }
 
+// Nº de apariciones que debe tener una actividad en la semana.
+// - Con frecuencia explícita (>0): ese número, acotado a [1, 7].
+// - Sin frecuencia (legacy): derivado del porcentaje de prioridad sobre 21 cupos.
+export function objetivoApariciones(actividad, pct) {
+  const acota = (n) => Math.max(1, Math.min(DIAS.length, Math.round(n)));
+  if (typeof actividad.frecuencia === "number" && actividad.frecuencia > 0) {
+    return acota(actividad.frecuencia);
+  }
+  return acota((pct / 100) * (DIAS.length * MAX_POR_DIA));
+}
+
 // Cronograma diario. Devuelve { Lun: [act,...], ... } con máx 3 por día.
 export function cronogramaDiario(actividades) {
   const conPct = repartoSemanal(actividades);
