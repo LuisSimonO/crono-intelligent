@@ -9,7 +9,7 @@ import bgUrl from "./assets/futuro.png";
 
 const PENT_SIZE = 46;     // lado del pentágono en px
 const RISE_MS = 300;      // subida rápida al pasar la cresta
-const FADE_MS = 1200;      // desvanecido (corto -> banda fina)
+const FADE_MS = 1500;      // desvanecido (corto -> banda fina)
 const REST_MS = 2200;     // espera tras la onda antes de otra gota
 const MAX_OPACITY = 0.85; // tope de revelado (sutil, no tapa el contenido)
 

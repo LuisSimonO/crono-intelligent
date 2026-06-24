@@ -24,7 +24,7 @@ export function cellRipple(dist, opts = {}) {
 
 // Segunda cresta concéntrica: separación temporal (a velocidad fija, separación
 // espacial) y proporción del pico respecto a la cresta principal.
-export const CREST2 = { gapMs: 260, ratio: 0.45 };
+export const CREST2 = { gapMs: 500, ratio: 0.45 };
 
 // Pulsos de revelado por celda: la cresta principal y, detrás, una segunda
 // cresta más tenue y retrasada (ondas concéntricas). Devuelve [] si la celda
