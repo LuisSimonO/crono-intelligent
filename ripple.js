@@ -22,8 +22,26 @@ export function cellRipple(dist, opts = {}) {
   return { delay: dist / speed, peak };
 }
 
+// Segunda cresta concéntrica: separación temporal (a velocidad fija, separación
+// espacial) y proporción del pico respecto a la cresta principal.
+export const CREST2 = { gapMs: 260, ratio: 0.45 };
+
+// Pulsos de revelado por celda: la cresta principal y, detrás, una segunda
+// cresta más tenue y retrasada (ondas concéntricas). Devuelve [] si la celda
+// queda fuera de la onda; omite la segunda cresta si su pico cae bajo minPeak.
+export function cellPulses(dist, opts = {}) {
+  const base = cellRipple(dist, opts);
+  if (!base) return [];
+  const { gapMs, ratio } = { ...CREST2, ...(opts.crest2 || {}) };
+  const minPeak = opts.minPeak ?? RIPPLE_DEFAULTS.minPeak;
+  const peak2 = base.peak * ratio;
+  const pulses = [base];
+  if (peak2 >= minPeak) pulses.push({ delay: base.delay + gapMs, peak: peak2 });
+  return pulses;
+}
+
 // Duración total de una gota antes de la siguiente (ms):
-// expansión + subida + desvanecido + reposo.
-export function dropDuration({ maxRadius, speed, riseMs, fadeMs, restMs }) {
-  return maxRadius / speed + riseMs + fadeMs + restMs;
+// expansión + subida + desvanecido + cola opcional + reposo.
+export function dropDuration({ maxRadius, speed, riseMs, fadeMs, restMs, tailMs = 0 }) {
+  return maxRadius / speed + riseMs + fadeMs + tailMs + restMs;
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { cairoTiling, toPoints } from "./cairo.js";
-import { cellRipple, dropDuration, RIPPLE_DEFAULTS } from "./ripple.js";
+import { cellPulses, CREST2, dropDuration, RIPPLE_DEFAULTS } from "./ripple.js";
 import bgUrl from "./assets/futuro.png";
 
 // Fondo animado: teselado de pentágonos. Una "gota" cae en un punto al azar y
@@ -75,14 +75,16 @@ export default function PentagonField() {
       const dx = Math.random() * size.w;
       const dy = Math.random() * size.h;
       for (const c of cells) {
-        const r = cellRipple(Math.hypot(c.cx - dx, c.cy - dy), opts);
-        if (!r) continue;
         const el = glowRefs.current.get(c.id);
         if (!el) continue;
-        wait(() => lit(el, r.peak), r.delay);
+        // Cresta principal + segunda cresta concéntrica (más tenue y retrasada).
+        for (const p of cellPulses(Math.hypot(c.cx - dx, c.cy - dy), opts)) {
+          wait(() => lit(el, p.peak), p.delay);
+        }
       }
       const dur = dropDuration({
-        maxRadius, speed: opts.speed, riseMs: RISE_MS, fadeMs: FADE_MS, restMs: REST_MS,
+        maxRadius, speed: opts.speed, riseMs: RISE_MS, fadeMs: FADE_MS,
+        restMs: REST_MS, tailMs: CREST2.gapMs,
       });
       wait(drop, dur);
     };
