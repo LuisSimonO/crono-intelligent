@@ -73,51 +73,76 @@ export function toggleDia(dias, idx, frecuencia) {
   return [...dias, idx].sort((a, b) => a - b);
 }
 
-// Cronograma diario. Devuelve { Lun: [act,...], ... } con máx 3 por día.
+// Cronograma diario. Devuelve { Lun: [meta,...], ... } con máx 3 por día.
+// Fase 1: días fijos. Fase 2: reparto flexible maximizando el espaciado
+// (rellena huecos). Fase 3: frog primero dentro de cada día.
 export function cronogramaDiario(actividades) {
   const conPct = repartoSemanal(actividades);
-  // "Cupos" en la semana = pct -> nº de slots aproximado sobre 21 (7 días × 3).
-  const SLOTS = DIAS.length * MAX_POR_DIA;
-  const conSlots = conPct
-    .map((a) => ({
-      ...a,
-      w: cuadranteDe(a.urgente, a.importante).weight,
-      slots: Math.max(1, Math.round((a.pct / 100) * SLOTS)),
-    }))
-    .sort((x, y) => y.w - x.w || y.pct - x.pct); // frog primero
+  const pctPorId = Object.fromEntries(conPct.map((a) => [a.id, a.pct]));
 
   const semana = Object.fromEntries(DIAS.map((d) => [d, []]));
-  const ultimoDia = {}; // id -> índice del último día asignado
 
-  // Round-robin ponderado: repite cada actividad "slots" veces, distribuida.
-  const cola = [];
-  conSlots.forEach((a) => {
-    for (let i = 0; i < a.slots; i++) cola.push(a);
+  // Metadatos por actividad: peso, nº objetivo de apariciones y días fijos.
+  const metas = actividades.map((a) => {
+    const w = cuadranteDe(a.urgente, a.importante).weight;
+    const n = objetivoApariciones(a, pctPorId[a.id] ?? 0);
+    const tieneFrec = typeof a.frecuencia === "number" && a.frecuencia > 0;
+    const fixedDays = tieneFrec ? recortarDias(a.dias ?? [], n) : [];
+    return { ...a, w, n, fixedDays };
   });
-  // Ordena la cola por peso para que lo importante caiga primero en cada día.
-  cola.sort((x, y) => y.w - x.w);
 
-  for (const a of cola) {
-    // Busca el día con menos carga donde no se repita respecto al día anterior.
-    let mejor = -1;
-    let mejorCarga = Infinity;
-    DIAS.forEach((d, idx) => {
-      const dia = semana[d];
-      if (dia.length >= MAX_POR_DIA) return;
-      if (dia.some((x) => x.id === a.id)) return; // no dos veces el mismo día
-      const consecutivo = ultimoDia[a.id] === idx - 1;
-      const carga = dia.length + (consecutivo ? 0.5 : 0); // penaliza días seguidos
-      if (carga < mejorCarga) {
-        mejorCarga = carga;
-        mejor = idx;
-      }
-    });
-    if (mejor === -1) continue; // sin hueco válido, se omite ese slot
-    semana[DIAS[mejor]].push(a);
-    ultimoDia[a.id] = mejor;
+  const puedeColocar = (idx, id) => {
+    const dia = semana[DIAS[idx]];
+    return dia.length < MAX_POR_DIA && !dia.some((x) => x.id === id);
+  };
+  const colocar = (idx, meta) => semana[DIAS[idx]].push(meta);
+  const diasDe = (id) =>
+    DIAS.reduce((acc, d, i) => (semana[d].some((x) => x.id === id) ? [...acc, i] : acc), []);
+
+  // Fase 1: días fijos reservados.
+  for (const m of metas) {
+    for (const idx of m.fixedDays) if (puedeColocar(idx, m.id)) colocar(idx, m);
   }
 
-  // Dentro de cada día: frog primero (mayor peso arriba).
+  // Apariciones que faltan por colocar tras fijar.
+  const restantes = new Map(metas.map((m) => [m.id, m.n - diasDe(m.id).length]));
+
+  // Fase 2: round-robin ponderado. En cada vuelta, las de mayor peso eligen
+  // primero (frog), y cada aparición busca el día que maximiza la distancia a
+  // la aparición previa más cercana; desempata por menor carga y día más temprano.
+  const ordenPeso = [...metas].sort((x, y) => y.w - x.w || y.n - x.n);
+  let quedan = true;
+  while (quedan) {
+    quedan = false;
+    for (const m of ordenPeso) {
+      if ((restantes.get(m.id) ?? 0) <= 0) continue;
+      const ocupados = diasDe(m.id);
+      let mejor = -1;
+      let mejorDist = -Infinity;
+      let mejorCarga = Infinity;
+      DIAS.forEach((d, idx) => {
+        if (!puedeColocar(idx, m.id)) return;
+        const dist = ocupados.length
+          ? Math.min(...ocupados.map((o) => Math.abs(o - idx)))
+          : DIAS.length; // sin previas: cualquier día está "lo más lejos posible"
+        const carga = semana[d].length;
+        if (dist > mejorDist || (dist === mejorDist && carga < mejorCarga)) {
+          mejor = idx;
+          mejorDist = dist;
+          mejorCarga = carga;
+        }
+      });
+      if (mejor === -1) {
+        restantes.set(m.id, 0); // sin hueco físico válido
+        continue;
+      }
+      colocar(mejor, m);
+      restantes.set(m.id, restantes.get(m.id) - 1);
+      quedan = true;
+    }
+  }
+
+  // Fase 3: frog primero (mayor peso arriba) dentro de cada día.
   DIAS.forEach((d) => semana[d].sort((x, y) => y.w - x.w));
   return semana;
 }
