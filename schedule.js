@@ -58,6 +58,21 @@ export function objetivoApariciones(actividad, pct) {
   return acota((pct / 100) * (DIAS.length * MAX_POR_DIA));
 }
 
+// Recorta la selección de días para que no exceda la frecuencia.
+// Sin frecuencia válida, no hay días fijos.
+export function recortarDias(dias, frecuencia) {
+  if (typeof frecuencia !== "number" || frecuencia <= 0) return [];
+  return dias.slice(0, frecuencia);
+}
+
+// Alterna un día en la selección, respetando el tope = frecuencia.
+// Devuelve una lista nueva ordenada; si añadir excede el tope, no cambia nada.
+export function toggleDia(dias, idx, frecuencia) {
+  if (dias.includes(idx)) return dias.filter((d) => d !== idx);
+  if (typeof frecuencia === "number" && dias.length >= frecuencia) return dias;
+  return [...dias, idx].sort((a, b) => a - b);
+}
+
 // Cronograma diario. Devuelve { Lun: [act,...], ... } con máx 3 por día.
 export function cronogramaDiario(actividades) {
   const conPct = repartoSemanal(actividades);
